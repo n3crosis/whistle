@@ -107,6 +107,7 @@ var proxy = startWhistle({
   storage: 'test_',
   httpPort: config.httpServerPort,
   httpsPort: config.httpsServerPort,
+  socksPort: config.socksServerPort,
   certDir: path.join(__dirname, 'assets/certs'),
   debugMode: true,
   localUIHost: 'local.whistle.com|local2.whistle.com&localn.whistle.com',
@@ -126,6 +127,7 @@ var proxy = startWhistle({
   values: values,
   copy: true
 }, startTest);
+util.whistleProxy = proxy;
 
 proxy.on('tunnelRequest', util.noop);
 proxy.on('wsRequest', util.noop);

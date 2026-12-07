@@ -8,5 +8,6 @@ module.exports = {
   authSocksPort: 1118,
   proxyPort: 7788,
   httpServerPort: 2080,
-  httpsServerPort: 2081
+  httpsServerPort: 2081,
+  socksServerPort: 2082
 };

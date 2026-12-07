@@ -101,3 +101,6 @@ h*t*p*://***.wilcardz.wd*.w2.org file://({"ec":"z"})
 http://sep.path.test.w2.org/.././../index.html file://({"ec":"sep"})
 
 http://sep1.path.test.w2.org/.././../index.html?doNotParseJson file://{notExist.test} resBody://{notExist.test2} excludeFilter://b:test
+https://socks-abort.test.w2.org enable://intercept enable://abort
+socks-deny.test.w2.org statusCode://403
+socks-direct.test.w2.org 127.0.0.1 ignore://pipe

@@ -19,6 +19,17 @@ exports.setEnd = function() {
   end = true;
 };
 
+exports.async = function(fn) {
+  ++count;
+  var called;
+  fn(function() {
+    if (!called) {
+      called = true;
+      exit();
+    }
+  });
+};
+
 function exit() {
   if (--count <= 0) {
     if (end) {
