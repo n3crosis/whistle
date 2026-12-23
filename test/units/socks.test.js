@@ -1,6 +1,17 @@
 var util = require('../util.test');
+var config = require('../config.test');
+var socks = require('../../lib/socks');
 
 module.exports = function() {
+  // Exercise Whistle's own SOCKS listener and its HTTP CONNECT bridge.
+  util.request({
+    url: 'http://127.0.0.1:' + config.serverPort + '/socks-port',
+    proxy: null,
+    agent: new socks.HttpAgent({ proxyPort: config.whistleSocksPort })
+  }, function(res, data) {
+    data.url.should.be.equal('/socks-port');
+  });
+
   util.request('http://socks1.w2.org/index.html', function(res, data) {
     data.port.should.be.equal(1080);
   });

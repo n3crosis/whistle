@@ -5,6 +5,7 @@ module.exports = {
   wsPort: 18081,
   httpsPort: 5566,
   socksPort: 1080,
+  whistleSocksPort: 1081,
   authSocksPort: 1118,
   proxyPort: 7788,
   httpServerPort: 2080,

@@ -9,7 +9,7 @@ require('should-http');
 var fs = require('fs');
 var fse = require('fs-extra2');
 var startWhistle = require('../index');
-var socks = require('sockx');
+var socks = require('../lib/socks');
 var util = require('./util.test');
 var config = require('./config.test');
 var events = require('./events');
@@ -105,6 +105,7 @@ values['options.html'] = {
 var proxy = startWhistle({
   port: config.port,
   storage: 'test_',
+  socksPort: '127.0.0.1:' + config.whistleSocksPort,
   httpPort: config.httpServerPort,
   httpsPort: config.httpsServerPort,
   certDir: path.join(__dirname, 'assets/certs'),
@@ -134,73 +135,34 @@ proxy.setUIHost('_');
 proxy.setUIHost();
 proxy.setPluginUIHost('test', '_');
 proxy.setPluginUIHost('whistle.test', '');
-var socksServer = socks.createServer(function(info, accept, deny) {
-  var socket, client;
-  if (info.dstPort === 443) {
-    if (socket = accept(true)) {
-      client = net.connect({
-        host: '127.0.0.1',
-        port: 5566
-      }, function() {
-        socket.pipe(client).pipe(socket);
-      });
-    }
-    return;
-  }
-  if (info.dstPort === 18081) {
-    if (socket = accept(true)) {
-      client = net.connect({
-        host: '127.0.0.1',
-        port: 18081
-      }, function() {
-        socket.pipe(client).pipe(socket);
-      });
-    }
-    return;
-  }
-  if (socket = accept(true)) {
-    var body = JSON.stringify({
-      port: config.socksPort
-    });
-    socket.end([
-      'HTTP/1.1 200 OK',
-      'Connection: close',
-      'Content-Type: text/plain;charset=utf8',
-      'Content-Length: ' + Buffer.byteLength(body),
-      '',
-      body
-    ].join('\r\n'));
-  }
-});
 
-var authSocksServer = socks.createServer(function(info, accept, deny) {
-  var socket;
-  if (info.dstPort === 443) {
-    if (socket = accept(true)) {
+function createSocksServer(port) {
+  // Read the HTTP request before replying. Node can reject sockets with
+  // unsolicited HTTP data already buffered at the end of SOCKS negotiation.
+  var server = http.createServer(function(req, res) {
+    res.setHeader('Connection', 'close');
+    res.end(JSON.stringify({ port: port }));
+  });
+  return socks.createServer(function(info, accept) {
+    var socket = accept();
+    if (!socket) {
+      return;
+    }
+    if (info.dstPort === 443 || info.dstPort === config.wsPort) {
       var client = net.connect({
         host: '127.0.0.1',
-        port: 5566
+        port: info.dstPort === 443 ? config.httpsPort : config.wsPort
       }, function() {
         socket.pipe(client).pipe(socket);
       });
+      return;
     }
-    return;
-  }
-  if (socket = accept(true)) {
-    var body = JSON.stringify({
-      port: config.authSocksPort
-    });
-    socket.end([
-      'HTTP/1.1 200 OK',
-      'Connection: close',
-      'Content-Type: text/plain;charset=utf8',
-      'Content-Length: ' + Buffer.byteLength(body),
-      '',
-      body
-    ].join('\r\n'));
-  }
-});
+    server.emit('connection', socket);
+  });
+}
 
+var socksServer = createSocksServer(config.socksPort);
+var authSocksServer = createSocksServer(config.authSocksPort);
 socksServer.useAuth(socks.auth.None());
 authSocksServer.useAuth(socks.auth.UserPassword(function(user, password, cb) {
   cb(user == 'test' && password == 'hello1234');
